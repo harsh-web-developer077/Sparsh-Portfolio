@@ -2,1208 +2,378 @@
 const fs = require("fs");
 const path = require("path");
 
-const ROOT = process.cwd();
+const root = process.cwd();
 
-function writeFile(relativePath, content) {
-  const filePath = path.join(ROOT, relativePath);
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, content.trimStart(), "utf8");
-  console.log("UPDATED:", relativePath);
+function read(file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
 }
 
-function updateFile(relativePath, callback) {
-  const filePath = path.join(ROOT, relativePath);
-
-  if (!fs.existsSync(filePath)) {
-    console.log("SKIPPED (not found):", relativePath);
-    return;
-  }
-
-  const oldContent = fs.readFileSync(filePath, "utf8");
-  const newContent = callback(oldContent);
-
-  fs.writeFileSync(filePath, newContent, "utf8");
-  console.log("UPDATED:", relativePath);
+function write(file, data) {
+  const target = path.join(root, file);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, data, "utf8");
+  console.log("Updated:", file);
 }
 
-// ================================================
-// 1. NEW HOMEPAGE HERO
-// ================================================
+if (!fs.existsSync(path.join(root, "index.html"))) {
+  console.error("Run this script inside your Sparsh Portfolio folder.");
+  process.exit(1);
+}
 
-const hero = `
-<section class="neon-hero" id="home">
-  <canvas id="neonWaveCanvas" aria-hidden="true"></canvas>
-  <div class="neon-hero-shade"></div>
+// 1. INSERT THE 3D GLASS OBJECT
 
-  <div class="neon-hero-inner">
-    <div class="neon-topline">
-      <span class="neon-label">
-        <i></i> DIGITAL ENGINEERING STUDIO
-      </span>
-      <span class="neon-index">INTRO <b>01</b></span>
-    </div>
+let html = read("index.html");
 
-    <div class="neon-hero-main">
-      <div class="neon-heading-wrap">
-        <p class="neon-kicker">DESIGN · ENGINEERING · INNOVATION</p>
-
-        <h1 class="neon-heading">
-          Creative
-          <span><em>Digital</em> Agency<span class="neon-period">.</span></span>
-        </h1>
-      </div>
-
-      <div class="neon-hero-description">
-        <span class="neon-year">SPARSH PORTFOLIO</span>
-        <p>
-          We design and engineer meaningful digital experiences,
-          websites and software products built for the real world.
-        </p>
-        <a href="projects.html" class="neon-text-link">
-          EXPLORE OUR WORK <span>↗</span>
-        </a>
-      </div>
-    </div>
-
-    <div class="neon-hero-bottom">
-      <a href="booking.html" class="neon-contact-button">
-        Start a project <span>↗</span>
-      </a>
-
-      <a href="#services" class="neon-scroll">
-        <span class="neon-scroll-line"></span>
-        SCROLL TO EXPLORE
-      </a>
-
-      <span class="neon-bottom-note">BUILT WITH PURPOSE.</span>
-    </div>
-  </div>
-</section>
+const objectMarkup = `
+<div class="neon-glass-object" aria-hidden="true">
+  <div class="glass-ring ring-back"></div>
+  <div class="glass-ring ring-middle"></div>
+  <div class="glass-ring ring-front"></div>
+  <div class="glass-core"></div>
+  <div class="glass-reflection"></div>
+</div>
 `;
 
-// ================================================
-// 2. PREMIUM NEON AGENCY THEME
-// ================================================
+if (!html.includes('class="neon-glass-object"')) {
+  const marker = '<div class="neon-hero-main">';
 
-const css = `
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap');
+  if (!html.includes(marker)) {
+    console.error("Hero section not found. No HTML changes made.");
+    process.exit(1);
+  }
 
-:root {
-  --bg: #030604;
-  --panel: #080d09;
-  --panel2: #0d140d;
-  --text: #f4f5f0;
-  --muted: #999f96;
-  --line: rgba(220,255,205,.13);
-  --lime: #c6ff3d;
-  --lime2: #a8ed21;
-  --shadow: 0 25px 90px rgba(0,0,0,.5);
-  --radius: 2px;
+  html = html.replace(marker, marker + objectMarkup);
 }
 
-* {
-  box-sizing: border-box;
-}
+write("index.html", html);
 
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 90px;
-  background: var(--bg);
-}
+// 2. ADD 3D OBJECT CSS
 
-body {
-  margin: 0;
-  color: var(--text);
-  background: var(--bg);
-  font-family: 'DM Sans', sans-serif;
-  line-height: 1.65;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+const objectCSS = `
 
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-  opacity: .035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button, input, textarea, select {
-  font: inherit;
-}
-
-.container {
-  width: min(1240px, calc(100% - 9vw));
-  margin-inline: auto;
-}
-
-h1, h2, h3, h4 {
-  font-family: 'Manrope', sans-serif;
-  letter-spacing: -.055em;
-  line-height: 1.1;
-  color: var(--text);
-}
-
-h1 {
-  font-weight: 400;
-}
-
-h2 {
-  font-size: clamp(35px, 5vw, 65px);
-  font-weight: 400;
-}
-
-h3 {
-  font-weight: 500;
-}
-
-p {
-  color: var(--muted);
-}
-
-.gradient-text {
-  color: var(--lime);
-  background: none;
-  -webkit-text-fill-color: var(--lime);
-}
-
-.small, .muted {
-  color: var(--muted);
-}
-
-/* BACKGROUND CANVAS */
-
-#neonWaveCanvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  opacity: .9;
-}
-
-.topbar,
-main,
-footer,
-body > section,
-body > div:not(#neonWaveCanvas) {
-  position: relative;
-  z-index: 1;
-}
-
-main, footer {
-  background: transparent;
-}
-
-/* NAVIGATION */
-
-.topbar {
-  position: absolute;
-  top: 28px;
-  left: 0;
-  right: 0;
-  z-index: 100;
-  background: transparent;
-  border: 0;
-  backdrop-filter: none;
-}
-
-.nav {
-  width: min(1240px, calc(100% - 9vw));
-  min-height: 64px;
-  height: auto;
-  padding: 0 0 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  background: rgba(0,0,0,.84);
-  border: 1px solid rgba(255,255,255,.13);
-  backdrop-filter: blur(20px);
-}
-
-.brand {
-  color: white;
-  font-family: 'Manrope', sans-serif;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -.04em;
-}
-
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 0;
-  color: #101509;
-  background: var(--lime);
-  box-shadow: none;
-  font-weight: 800;
-}
-
-.brand small {
-  color: #92978d;
-  font-size: 8px;
-  letter-spacing: .15em;
-}
-
-.navlinks {
-  gap: 3px;
-}
-
-.navlinks a {
-  color: #c1c5bc;
-  font-size: 12px;
-  border-radius: 0;
-  padding: 12px 13px;
-  transition: color .25s ease;
-}
-
-.navlinks a:hover,
-.navlinks a.active {
-  color: var(--lime);
-  background: transparent;
-}
-
-.nav-actions {
-  gap: 0;
-}
-
-.nav-actions .btn {
-  border-radius: 0;
-  min-height: 64px;
-  padding-inline: 22px;
-}
-
-.nav-actions .btn-primary {
-  background: var(--lime);
-  color: #080b05;
-  box-shadow: none;
-}
-
-.nav-actions .btn-ghost {
-  border: 0;
-  color: white;
-  background: transparent;
-}
-
-.menu-toggle {
-  border-radius: 0;
-  background: var(--lime);
-  color: #050805;
-  border: 0;
-}
-
-/* BUTTONS */
-
-.btn {
-  border-radius: 0;
-  padding: 14px 22px;
-  font-size: 12px;
-  letter-spacing: .015em;
-  transition: .25s ease;
-}
-
-.btn-primary {
-  color: #080b05;
-  background: var(--lime);
-  box-shadow: 0 0 30px rgba(198,255,61,.12);
-}
-
-.btn-primary:hover {
-  background: #d7ff78;
-  box-shadow: 0 0 40px rgba(198,255,61,.25);
-}
-
-.btn-ghost {
-  color: white;
-  background: rgba(255,255,255,.025);
-  border: 1px solid var(--line);
-}
-
-.btn-ghost:hover {
-  border-color: var(--lime);
-  color: var(--lime);
-}
-
-/* HERO */
-
-.neon-hero {
-  position: relative;
-  isolation: isolate;
-  min-height: 100svh;
-  overflow: hidden;
-  display: flex;
-  align-items: stretch;
-  background: #020402;
-  border-bottom: 1px solid rgba(198,255,61,.18);
-}
-
-.neon-hero #neonWaveCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -2;
-}
-
-.neon-hero-shade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(0,0,0,.82), transparent 75%),
-    linear-gradient(0deg, #020402 0%, transparent 45%, rgba(0,0,0,.38) 100%);
-  pointer-events: none;
-}
-
-.neon-hero-inner {
-  width: min(1240px, calc(100% - 9vw));
-  margin: auto;
-  padding-top: 155px;
-  padding-bottom: 30px;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.neon-topline {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(255,255,255,.17);
-}
-
-.neon-label {
-  color: #d1d5cb;
-  font-size: 10px;
-  letter-spacing: .13em;
-}
-
-.neon-label i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 8px;
-  background: var(--lime);
-  box-shadow: 0 0 13px var(--lime);
-}
-
-.neon-index {
-  color: #a4a99e;
-  font-size: 11px;
-}
-
-.neon-index b {
-  display: inline-block;
-  margin-left: 16px;
-  padding: 5px 0 5px 16px;
-  color: var(--lime);
-  border-left: 1px solid var(--lime);
-}
+/* ===== 3D GLASS NEON OBJECT ===== */
 
 .neon-hero-main {
-  display: grid;
-  grid-template-columns: 1fr 250px;
-  align-items: end;
-  gap: 40px;
-  padding: 65px 0 60px;
+  position: relative;
+  isolation: isolate;
 }
 
-.neon-kicker {
-  margin: 0 0 22px;
-  color: var(--lime);
-  font-size: 10px;
-  letter-spacing: .2em;
+.neon-glass-object {
+  position: absolute;
+  z-index: -1;
+  left: 53%;
+  top: 45%;
+  width: clamp(190px, 28vw, 390px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  perspective: 900px;
+  filter: drop-shadow(0 0 35px rgba(135,255,0,.20));
 }
 
-.neon-heading {
-  margin: 0;
-  font-size: clamp(72px, 11.5vw, 160px);
-  font-weight: 300;
-  line-height: .84;
-  letter-spacing: -.085em;
-  color: #f4f5f0;
-}
-
-.neon-heading > span {
-  display: block;
-  margin-top: 28px;
-  white-space: nowrap;
-}
-
-.neon-heading em {
-  font-style: normal;
-  color: var(--lime);
-}
-
-.neon-period {
-  color: var(--lime);
-}
-
-.neon-hero-description {
-  max-width: 260px;
-  padding-bottom: 8px;
-}
-
-.neon-year {
-  display: block;
-  color: var(--lime);
-  font-size: 13px;
-  margin-bottom: 17px;
-  letter-spacing: .1em;
-}
-
-.neon-hero-description p {
-  color: #b8bdb3;
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.neon-text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 20px;
-  margin-top: 18px;
-  color: white;
-  font-size: 10px;
-  letter-spacing: .1em;
-}
-
-.neon-text-link span {
-  color: var(--lime);
-  font-size: 20px;
-  transition: transform .2s ease;
-}
-
-.neon-text-link:hover span {
-  transform: translate(4px,-4px);
-}
-
-.neon-hero-bottom {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  align-items: end;
-  padding-top: 22px;
-  border-top: 1px solid rgba(255,255,255,.16);
-}
-
-.neon-contact-button {
-  justify-self: start;
-  padding: 14px 19px;
-  background: var(--lime);
-  color: #090d05;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.neon-contact-button span {
-  margin-left: 22px;
-}
-
-.neon-scroll {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  color: #c3c8bd;
-  font-size: 9px;
-  letter-spacing: .14em;
-}
-
-.neon-scroll-line {
-  height: 36px;
-  width: 1px;
-  background: linear-gradient(var(--lime), transparent);
-  box-shadow: 0 0 12px var(--lime);
-}
-
-.neon-bottom-note {
-  justify-self: end;
-  color: #8f9689;
-  font-size: 9px;
-  letter-spacing: .14em;
-}
-
-/* SECTIONS */
-
-.section {
-  padding: 110px 0;
-  background: rgba(3,7,4,.91);
-  border-bottom: 1px solid rgba(255,255,255,.055);
-}
-
-.section-head {
-  margin-bottom: 45px;
-}
-
-.section-head p {
-  max-width: 430px;
-  color: #a1a69c;
-  font-size: 14px;
-}
-
-.eyebrow {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--lime);
-  font-size: 10px;
-  letter-spacing: .16em;
-}
-
-.dot {
-  width: 6px;
-  height: 6px;
-  background: var(--lime);
-  box-shadow: 0 0 12px var(--lime);
-}
-
-.grid {
-  gap: 1px;
-  background: rgba(255,255,255,.12);
-  border: 1px solid rgba(255,255,255,.12);
-}
-
-.card {
-  padding: 30px;
-  border: 0;
-  border-radius: 0;
-  background: #070b07;
-  box-shadow: none;
-}
-
-.card:hover {
-  transform: translateY(-4px);
-  border-color: transparent;
-  background: #10180a;
-  box-shadow: inset 0 0 0 1px rgba(198,255,61,.25);
-}
-
-.card h3 {
-  font-size: 22px;
-}
-
-.card p {
-  color: #a1a69c;
-  font-size: 13px;
-}
-
-.card-icon {
-  border-radius: 0;
-  color: var(--lime);
-  border: 1px solid rgba(198,255,61,.28);
-  background: rgba(198,255,61,.06);
-}
-
-.project-card {
-  padding: 0;
-  background: #070b07;
-}
-
-.project-visual {
-  height: 190px;
-  background: #111a0a !important;
-  border-bottom: 1px solid rgba(198,255,61,.16);
-}
-
-.project-visual:before,
-.project-visual:after {
-  border-radius: 0;
-  border-color: rgba(198,255,61,.3);
-  background: rgba(198,255,61,.045);
-}
-
-.project-visual span {
-  color: var(--lime);
-}
-
-.project-body {
-  padding: 25px;
-}
-
-.project-body .meta {
-  color: var(--lime);
-  letter-spacing: .13em;
-}
-
-.project-body p {
-  color: #9ca397;
-}
-
-.offer {
-  border-radius: 0;
-  border: 1px solid rgba(198,255,61,.25);
-  background: #090e07;
-  padding: 42px;
-}
-
-.offer strong {
-  color: var(--lime);
-}
-
-.offer .eyebrow {
-  color: var(--lime);
-}
-
-.offer p {
-  color: #aeb4a8;
-}
-
-.cta-panel {
-  border-radius: 0;
-  padding: 65px 30px;
-  border: 1px solid rgba(198,255,61,.28);
+.glass-ring {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  transform-style: preserve-3d;
   background:
-    radial-gradient(ellipse at 50% 100%,rgba(143,255,0,.12),transparent 60%),
-    #070b07;
+    conic-gradient(
+      from 20deg,
+      #071300 0deg,
+      #48d900 45deg,
+      #caff26 85deg,
+      #f0ff89 105deg,
+      #1c7900 145deg,
+      #051000 190deg,
+      #8bff00 245deg,
+      #d9ff4c 285deg,
+      #092000 330deg,
+      #071300 360deg
+    );
+
+  -webkit-mask:
+    radial-gradient(
+      circle,
+      transparent 0 34%,
+      #000 36% 54%,
+      transparent 57%
+    );
+
+  mask:
+    radial-gradient(
+      circle,
+      transparent 0 34%,
+      #000 36% 54%,
+      transparent 57%
+    );
+
+  box-shadow:
+    inset 0 0 28px rgba(190,255,80,.65),
+    0 0 30px rgba(120,255,0,.35);
 }
 
-.cta-panel p {
-  color: #a8aea2;
+.ring-back {
+  transform: rotateX(63deg) rotateY(-24deg) rotateZ(-30deg) scale(1.05);
+  opacity: .82;
+  filter: blur(1px);
 }
 
-.page-hero {
-  padding: 180px 0 65px;
-  background: rgba(3,7,4,.86);
+.ring-middle {
+  inset: 14%;
+  transform: rotateX(65deg) rotateY(18deg) rotateZ(35deg) scale(1.02);
+  opacity: .95;
 }
 
-.page-hero p {
-  color: #a8aea2;
+.ring-front {
+  inset: 20%;
+  transform: rotateX(58deg) rotateY(-12deg) rotateZ(-42deg);
+  opacity: .9;
+  filter: brightness(1.3);
 }
 
-.tag {
-  border-radius: 0;
-  border-color: rgba(198,255,61,.2);
-  background: rgba(198,255,61,.035);
-  color: #c1c8b8;
+.glass-core {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  left: 33%;
+  top: 33%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 32% 25%,
+      rgba(180,255,110,.32),
+      rgba(12,35,5,.88) 50%,
+      #020702 75%
+    );
+  border: 1px solid rgba(205,255,125,.55);
+  box-shadow:
+    inset 0 0 25px rgba(100,255,0,.22),
+    0 0 30px rgba(130,255,0,.18);
+  transform: rotateX(18deg);
 }
 
-/* FORMS AND ACCOUNT PAGES */
-
-.form-wrap,
-.auth-card {
-  border-radius: 0;
-  border: 1px solid rgba(198,255,61,.17);
-  background: #080d08;
-  box-shadow: var(--shadow);
-}
-
-.field label {
-  color: #d5dacd;
-}
-
-.field input,
-.field textarea,
-.field select {
-  border-radius: 0;
-  border-color: rgba(255,255,255,.16);
-  background: #030603;
-}
-
-.field input:focus,
-.field textarea:focus,
-.field select:focus {
-  border-color: var(--lime);
-  box-shadow: 0 0 0 2px rgba(198,255,61,.12);
-}
-
-.inline-link {
-  color: var(--lime);
-}
-
-.notice.success {
-  background: #13210b;
-  color: #d4ff9b;
-}
-
-.notice.error {
-  background: #301313;
-  color: #ffc2c2;
-}
-
-/* FOOTER */
-
-.footer {
-  margin-top: 0;
-  border-top: 1px solid rgba(198,255,61,.15);
-  background: #020402;
-}
-
-.footer-grid {
-  padding: 65px 0;
-}
-
-.footer h4 {
-  color: white;
-  font-size: 12px;
-  letter-spacing: .08em;
-}
-
-.footer a,
-.footer p {
-  color: #92998e;
-  font-size: 12px;
-}
-
-.footer a:hover {
-  color: var(--lime);
-}
-
-.copyright {
-  border-color: rgba(255,255,255,.1);
-  color: #737a70;
-}
-
-/* ACCESSIBILITY */
-
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 4px;
-}
-
-.skip-link {
-  background: var(--lime);
-  color: #050805;
-}
-
-img {
-  max-width: 100%;
-  height: auto;
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 900px) {
-  .topbar {
-    top: 12px;
-  }
-
-  .nav {
-    width: calc(100% - 28px);
-    padding-left: 12px;
-  }
-
-  .navlinks {
-    top: 68px;
-    background: #080d08;
-    border: 1px solid rgba(198,255,61,.2);
-  }
-
-  .navlinks a {
-    color: #e6eadf;
-  }
-
-  .nav-actions .btn {
-    min-height: 50px;
-    padding-inline: 13px;
-  }
-
-  .neon-hero-inner {
-    width: calc(100% - 9vw);
-    padding-top: 145px;
-  }
-
-  .neon-hero-main {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-
-  .neon-hero-description {
-    max-width: 420px;
-  }
-
-  .neon-heading {
-    font-size: clamp(65px, 12vw, 110px);
-  }
-
-  .grid {
-    grid-template-columns: repeat(2,1fr);
-  }
-
-  .footer-grid {
-    grid-template-columns: repeat(2,1fr);
-  }
+.glass-reflection {
+  position: absolute;
+  width: 50%;
+  height: 12%;
+  left: 24%;
+  top: 20%;
+  border-radius: 50%;
+  background: rgba(220,255,180,.23);
+  filter: blur(13px);
+  transform: rotate(-32deg);
 }
 
 @media (max-width: 600px) {
-  .container {
-    width: calc(100% - 32px);
-  }
-
-  .nav {
-    min-height: 54px;
-  }
-
-  .brand {
-    font-size: 16px;
-  }
-
-  .brand-mark {
-    width: 29px;
-    height: 29px;
-  }
-
-  .brand small {
-    font-size: 7px;
-  }
-
-  .nav-actions .btn-ghost {
-    display: none;
-  }
-
-  .nav-actions .btn-primary {
-    display: none;
-  }
-
-  .neon-hero-inner {
-    width: calc(100% - 34px);
-    padding-top: 115px;
-    padding-bottom: 20px;
-  }
-
-  .neon-topline {
-    padding-bottom: 12px;
-  }
-
-  .neon-label {
-    font-size: 8px;
-  }
-
-  .neon-hero-main {
-    padding: 70px 0 55px;
-    gap: 35px;
+  .neon-glass-object {
+    left: 62%;
+    top: 34%;
+    width: 230px;
+    opacity: .75;
   }
 
   .neon-heading {
-    font-size: clamp(58px, 13.5vw, 83px);
-    line-height: .9;
-  }
-
-  .neon-heading > span {
-    margin-top: 15px;
-  }
-
-  .neon-kicker {
-    font-size: 8px;
-  }
-
-  .neon-hero-description {
-    max-width: 300px;
-  }
-
-  .neon-hero-description p {
-    font-size: 12px;
-  }
-
-  .neon-hero-bottom {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .neon-scroll {
-    justify-self: end;
-  }
-
-  .neon-bottom-note {
-    display: none;
-  }
-
-  .section {
-    padding: 70px 0;
-  }
-
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .offer {
-    padding: 25px;
-  }
-
-  .page-hero {
-    padding-top: 130px;
-  }
-
-  .footer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 25px 15px;
-  }
-
-  .copyright {
-    flex-direction: column;
-  }
-
-  .form-wrap,
-  .auth-card {
-    padding: 22px;
+    position: relative;
+    z-index: 2;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
+  .neon-glass-object {
+    animation: none !important;
   }
 }
 `;
 
-// ================================================
-// 3. ANIMATED PERSPECTIVE LASER BACKGROUND
-// ================================================
+const cssPath = path.join(root, "css/neon-agency.css");
 
-const animation = `
+if (!fs.existsSync(cssPath)) {
+  console.error("css/neon-agency.css not found.");
+  process.exit(1);
+}
+
+let currentCSS = fs.readFileSync(cssPath, "utf8");
+
+if (!currentCSS.includes("3D GLASS NEON OBJECT")) {
+  fs.appendFileSync(cssPath, objectCSS, "utf8");
+  console.log("Added 3D glass object CSS.");
+} else {
+  console.log("3D object CSS already exists.");
+}
+
+// 3. REPLACE HEAVY ANIMATION WITH OPTIMIZED VERSION
+
+const optimizedAnimation = `
 (() => {
   "use strict";
 
   const canvas = document.getElementById("neonWaveCanvas");
   if (!canvas) return;
 
-  const ctx = canvas.getContext("2d", { alpha: true });
+  const ctx = canvas.getContext("2d", {
+    alpha: true,
+    desynchronized: true
+  });
+
   if (!ctx) return;
 
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
+  const hero = canvas.closest(".neon-hero");
+
   let width = 0;
   let height = 0;
   let dpr = 1;
   let frame = 0;
-  let animationId = null;
+  let lastFrame = 0;
+  let raf = 0;
+
+  const FPS_INTERVAL = 1000 / 30;
 
   function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = hero.getBoundingClientRect();
+
+    width = Math.max(1, rect.width);
+    height = Math.max(1, rect.height);
+
+    // Lower resolution means less GPU work.
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    canvas.style.width = width + "px";
-    canvas.style.height = height + "px";
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function draw() {
+  function draw(timestamp) {
+    if (document.hidden) {
+      raf = 0;
+      return;
+    }
+
+    if (!reducedMotion && timestamp - lastFrame < FPS_INTERVAL) {
+      raf = requestAnimationFrame(draw);
+      return;
+    }
+
+    lastFrame = timestamp;
+
     ctx.clearRect(0, 0, width, height);
 
-    const spacing = width < 600 ? 13 : 11;
-    const vanishX = width * 0.99;
-    const vanishY = height * 0.23;
-    const startY = height * 0.13;
-    const lineCount = Math.ceil(height / spacing) + 25;
-    const drift = reducedMotion ? 0 : (frame * 0.17) % spacing;
-
-    // Subtle green atmosphere
+    // One soft ambient glow, instead of a glow on every line.
     const glow = ctx.createRadialGradient(
-      width * 0.88, height * 0.28, 0,
-      width * 0.88, height * 0.28, width * 0.72
+      width * .82, height * .27, 0,
+      width * .82, height * .27, width * .55
     );
 
-    glow.addColorStop(0, "rgba(139,255,0,0.10)");
-    glow.addColorStop(0.45, "rgba(93,180,0,0.035)");
+    glow.addColorStop(0, "rgba(120,255,0,.12)");
+    glow.addColorStop(.55, "rgba(75,150,0,.035)");
     glow.addColorStop(1, "rgba(0,0,0,0)");
 
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
 
-    // Perspective laser lines
-    for (let i = -12; i < lineCount; i++) {
-      const baseY = startY + i * spacing + drift;
-      const hue = 72 + (i % 5) * 2;
+    const spacing = width < 600 ? 19 : 21;
+    const lineCount = Math.ceil(height / spacing) + 10;
+    const movement = reducedMotion ? 0 : (frame * .22) % spacing;
+
+    // Perspective laser lines.
+    ctx.lineWidth = .8;
+    ctx.strokeStyle = "rgba(183,255,40,.48)";
+    ctx.shadowBlur = 0;
+
+    for (let i = -5; i < lineCount; i++) {
+      const baseY = height * .15 + i * spacing + movement;
 
       ctx.beginPath();
 
-      for (let step = 0; step <= 120; step++) {
-        const x = (step / 120) * width;
-        const progress = x / width;
+      // Fewer points per line = significantly less work.
+      const points = 42;
 
-        // The lines bend upward into a shared vanishing area.
-        const curve = Math.pow(progress, 2.15);
-        const bend = (vanishY - baseY) * curve;
+      for (let p = 0; p <= points; p++) {
+        const progress = p / points;
+        const x = progress * width;
 
-        // A very small travelling wave keeps the field alive.
-        const wave = reducedMotion
-          ? 0
-          : Math.sin(progress * 5.4 + frame * 0.009 + i * 0.12)
-            * 1.6 * progress;
+        const curve = Math.pow(progress, 2.1);
+        const y = baseY + (height * .22 - baseY) * curve;
 
-        const y = baseY + bend + wave;
-
-        if (step === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        if (p === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
       }
 
-      const distance = Math.abs(baseY - vanishY);
-      const opacity = Math.max(
-        0.12,
-        0.58 - distance / (height * 1.8)
-      );
-
-      ctx.strokeStyle =
-        "hsla(" + hue + ", 100%, 62%, " + opacity + ")";
-
-      ctx.lineWidth = width < 600 ? 0.7 : 0.85;
-
-      ctx.shadowColor = "rgba(167,255,0,.8)";
-      ctx.shadowBlur = width < 600 ? 4 : 7;
       ctx.stroke();
     }
 
-    // Bright curved edge at the vanishing point
+    // A single bright curved horizon.
     ctx.beginPath();
 
-    for (let step = 0; step <= 100; step++) {
-      const x = width * 0.45 + (width * 0.55) * (step / 100);
-      const progress = x / width;
-      const y = height * 0.77 -
-        height * 0.54 * Math.pow(progress, 2.2);
+    for (let p = 0; p <= 42; p++) {
+      const progress = p / 42;
+      const x = width * (.42 + progress * .58);
 
-      if (step === 0) ctx.moveTo(x, y);
+      const y = height * .77 -
+        height * .53 * Math.pow(x / width, 2.1);
+
+      if (p === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
 
-    ctx.strokeStyle = "rgba(196,255,61,.7)";
-    ctx.lineWidth = 1.1;
-    ctx.shadowColor = "#baff25";
-    ctx.shadowBlur = 18;
+    ctx.strokeStyle = "rgba(198,255,61,.78)";
+    ctx.lineWidth = 1.2;
     ctx.stroke();
-
-    ctx.shadowBlur = 0;
 
     if (!reducedMotion) {
       frame++;
-      animationId = requestAnimationFrame(draw);
+      raf = requestAnimationFrame(draw);
     }
   }
 
   function start() {
-    if (animationId) cancelAnimationFrame(animationId);
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
     resize();
-    draw();
+    lastFrame = 0;
+
+    if (reducedMotion) {
+      draw(0);
+    } else {
+      raf = requestAnimationFrame(draw);
+    }
   }
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      if (animationId) cancelAnimationFrame(animationId);
-      animationId = null;
-    } else if (!reducedMotion) {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    } else {
       start();
     }
   });
 
   window.addEventListener("resize", resize, { passive: true });
+
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(resize);
+    observer.observe(hero);
+  }
+
   start();
 })();
 `;
 
-// ================================================
-// 4. APPLY CHANGES
-// ================================================
+write("js/neon-wave.js", optimizedAnimation);
 
-const homepage = path.join(ROOT, "index.html");
-
-if (!fs.existsSync(homepage)) {
-  console.error("ERROR: index.html not found.");
-  console.error("Run this script inside your Sparsh Portfolio folder.");
-  process.exit(1);
-}
-
-updateFile("index.html", (html) => {
-  // Replace the old hero section.
-  const heroPattern = /<section class="hero">[\s\S]*?<\/section>/i;
-
-  if (!heroPattern.test(html)) {
-    console.error("Could not find the existing homepage hero section.");
-    console.error("No homepage changes were made.");
-    process.exit(1);
-  }
-
-  html = html.replace(heroPattern, hero);
-
-  // Remove the previous animation reference if present.
-  html = html.replace(
-    /<script[^>]*src=["']\/js\/kinetic-grid\.js["'][^>]*><\/script>/gi,
-    ""
-  );
-
-  // Add the new stylesheet once.
-  if (!html.includes("/css/neon-agency.css")) {
-    html = html.replace(
-      /<link[^>]*href=["']css\/style\.css["'][^>]*>/i,
-      (match) => match + '\\n<link rel="stylesheet" href="/css/neon-agency.css">'
-    );
-  }
-
-  // Add the new animation script once.
-  if (!html.includes("/js/neon-wave.js")) {
-    html = html.replace(
-      /<\/body>/i,
-      '<script src="/js/neon-wave.js" defer></script>\\n</body>'
-    );
-  }
-
-  return html;
-});
-
-// Write the theme and animation files.
-writeFile("css/neon-agency.css", css);
-writeFile("js/neon-wave.js", animation);
-
-// Apply the theme to all other public pages without touching admin styling.
-const publicPages = [
-  "about.html",
-  "services.html",
-  "projects.html",
-  "contact.html",
-  "booking.html",
-  "signin.html",
-  "signup.html",
-  "forgot-password.html",
-  "reset-password.html",
-  "dashboard.html"
-];
-
-for (const page of publicPages) {
-  updateFile(page, (html) => {
-    if (!html.includes("/css/neon-agency.css")) {
-      html = html.replace(
-        /<link[^>]*href=["']css\/style\.css["'][^>]*>/i,
-        (match) => match + '\\n<link rel="stylesheet" href="/css/neon-agency.css">'
-      );
-    }
-    return html;
-  });
-}
-
-console.log("\\n======================================");
-console.log("SPARSH NEON AGENCY DESIGN INSTALLED");
+console.log("");
 console.log("======================================");
-console.log("New hero: installed");
-console.log("Neon theme: installed");
-console.log("Perspective laser animation: installed");
-console.log("Existing application JS: preserved");
-console.log("Backend and environment variables: untouched");
-console.log("\\nNext: test locally, then push to GitHub.");
+console.log("NEON GLASS + PERFORMANCE FIX COMPLETE");
+console.log("======================================");
+console.log("3D glass ring added.");
+console.log("Laser animation optimized.");
+console.log("30 FPS cap enabled.");
+console.log("Canvas resolution reduced.");
+console.log("Existing backend and app.js untouched.");

@@ -879,3 +879,137 @@ img {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* ===== 3D GLASS NEON OBJECT ===== */
+
+.neon-hero-main {
+  position: relative;
+  isolation: isolate;
+}
+
+.neon-glass-object {
+  position: absolute;
+  z-index: -1;
+  left: 53%;
+  top: 45%;
+  width: clamp(190px, 28vw, 390px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  perspective: 900px;
+  filter: drop-shadow(0 0 35px rgba(135,255,0,.20));
+}
+
+.glass-ring {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  background:
+    conic-gradient(
+      from 20deg,
+      #071300 0deg,
+      #48d900 45deg,
+      #caff26 85deg,
+      #f0ff89 105deg,
+      #1c7900 145deg,
+      #051000 190deg,
+      #8bff00 245deg,
+      #d9ff4c 285deg,
+      #092000 330deg,
+      #071300 360deg
+    );
+
+  -webkit-mask:
+    radial-gradient(
+      circle,
+      transparent 0 34%,
+      #000 36% 54%,
+      transparent 57%
+    );
+
+  mask:
+    radial-gradient(
+      circle,
+      transparent 0 34%,
+      #000 36% 54%,
+      transparent 57%
+    );
+
+  box-shadow:
+    inset 0 0 28px rgba(190,255,80,.65),
+    0 0 30px rgba(120,255,0,.35);
+}
+
+.ring-back {
+  transform: rotateX(63deg) rotateY(-24deg) rotateZ(-30deg) scale(1.05);
+  opacity: .82;
+  filter: blur(1px);
+}
+
+.ring-middle {
+  inset: 14%;
+  transform: rotateX(65deg) rotateY(18deg) rotateZ(35deg) scale(1.02);
+  opacity: .95;
+}
+
+.ring-front {
+  inset: 20%;
+  transform: rotateX(58deg) rotateY(-12deg) rotateZ(-42deg);
+  opacity: .9;
+  filter: brightness(1.3);
+}
+
+.glass-core {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  left: 33%;
+  top: 33%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 32% 25%,
+      rgba(180,255,110,.32),
+      rgba(12,35,5,.88) 50%,
+      #020702 75%
+    );
+  border: 1px solid rgba(205,255,125,.55);
+  box-shadow:
+    inset 0 0 25px rgba(100,255,0,.22),
+    0 0 30px rgba(130,255,0,.18);
+  transform: rotateX(18deg);
+}
+
+.glass-reflection {
+  position: absolute;
+  width: 50%;
+  height: 12%;
+  left: 24%;
+  top: 20%;
+  border-radius: 50%;
+  background: rgba(220,255,180,.23);
+  filter: blur(13px);
+  transform: rotate(-32deg);
+}
+
+@media (max-width: 600px) {
+  .neon-glass-object {
+    left: 62%;
+    top: 34%;
+    width: 230px;
+    opacity: .75;
+  }
+
+  .neon-heading {
+    position: relative;
+    z-index: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neon-glass-object {
+    animation: none !important;
+  }
+}

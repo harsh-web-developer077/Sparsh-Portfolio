@@ -1,143 +1,161 @@
+
 (() => {
   "use strict";
 
   const canvas = document.getElementById("neonWaveCanvas");
   if (!canvas) return;
 
-  const ctx = canvas.getContext("2d", { alpha: true });
+  const ctx = canvas.getContext("2d", {
+    alpha: true,
+    desynchronized: true
+  });
+
   if (!ctx) return;
 
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
+  const hero = canvas.closest(".neon-hero");
+
   let width = 0;
   let height = 0;
   let dpr = 1;
   let frame = 0;
-  let animationId = null;
+  let lastFrame = 0;
+  let raf = 0;
+
+  const FPS_INTERVAL = 1000 / 30;
 
   function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = hero.getBoundingClientRect();
+
+    width = Math.max(1, rect.width);
+    height = Math.max(1, rect.height);
+
+    // Lower resolution means less GPU work.
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    canvas.style.width = width + "px";
-    canvas.style.height = height + "px";
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function draw() {
+  function draw(timestamp) {
+    if (document.hidden) {
+      raf = 0;
+      return;
+    }
+
+    if (!reducedMotion && timestamp - lastFrame < FPS_INTERVAL) {
+      raf = requestAnimationFrame(draw);
+      return;
+    }
+
+    lastFrame = timestamp;
+
     ctx.clearRect(0, 0, width, height);
 
-    const spacing = width < 600 ? 13 : 11;
-    const vanishX = width * 0.99;
-    const vanishY = height * 0.23;
-    const startY = height * 0.13;
-    const lineCount = Math.ceil(height / spacing) + 25;
-    const drift = reducedMotion ? 0 : (frame * 0.17) % spacing;
-
-    // Subtle green atmosphere
+    // One soft ambient glow, instead of a glow on every line.
     const glow = ctx.createRadialGradient(
-      width * 0.88, height * 0.28, 0,
-      width * 0.88, height * 0.28, width * 0.72
+      width * .82, height * .27, 0,
+      width * .82, height * .27, width * .55
     );
 
-    glow.addColorStop(0, "rgba(139,255,0,0.10)");
-    glow.addColorStop(0.45, "rgba(93,180,0,0.035)");
+    glow.addColorStop(0, "rgba(120,255,0,.12)");
+    glow.addColorStop(.55, "rgba(75,150,0,.035)");
     glow.addColorStop(1, "rgba(0,0,0,0)");
 
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
 
-    // Perspective laser lines
-    for (let i = -12; i < lineCount; i++) {
-      const baseY = startY + i * spacing + drift;
-      const hue = 72 + (i % 5) * 2;
+    const spacing = width < 600 ? 19 : 21;
+    const lineCount = Math.ceil(height / spacing) + 10;
+    const movement = reducedMotion ? 0 : (frame * .22) % spacing;
+
+    // Perspective laser lines.
+    ctx.lineWidth = .8;
+    ctx.strokeStyle = "rgba(183,255,40,.48)";
+    ctx.shadowBlur = 0;
+
+    for (let i = -5; i < lineCount; i++) {
+      const baseY = height * .15 + i * spacing + movement;
 
       ctx.beginPath();
 
-      for (let step = 0; step <= 120; step++) {
-        const x = (step / 120) * width;
-        const progress = x / width;
+      // Fewer points per line = significantly less work.
+      const points = 42;
 
-        // The lines bend upward into a shared vanishing area.
-        const curve = Math.pow(progress, 2.15);
-        const bend = (vanishY - baseY) * curve;
+      for (let p = 0; p <= points; p++) {
+        const progress = p / points;
+        const x = progress * width;
 
-        // A very small travelling wave keeps the field alive.
-        const wave = reducedMotion
-          ? 0
-          : Math.sin(progress * 5.4 + frame * 0.009 + i * 0.12)
-            * 1.6 * progress;
+        const curve = Math.pow(progress, 2.1);
+        const y = baseY + (height * .22 - baseY) * curve;
 
-        const y = baseY + bend + wave;
-
-        if (step === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        if (p === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
       }
 
-      const distance = Math.abs(baseY - vanishY);
-      const opacity = Math.max(
-        0.12,
-        0.58 - distance / (height * 1.8)
-      );
-
-      ctx.strokeStyle =
-        "hsla(" + hue + ", 100%, 62%, " + opacity + ")";
-
-      ctx.lineWidth = width < 600 ? 0.7 : 0.85;
-
-      ctx.shadowColor = "rgba(167,255,0,.8)";
-      ctx.shadowBlur = width < 600 ? 4 : 7;
       ctx.stroke();
     }
 
-    // Bright curved edge at the vanishing point
+    // A single bright curved horizon.
     ctx.beginPath();
 
-    for (let step = 0; step <= 100; step++) {
-      const x = width * 0.45 + (width * 0.55) * (step / 100);
-      const progress = x / width;
-      const y = height * 0.77 -
-        height * 0.54 * Math.pow(progress, 2.2);
+    for (let p = 0; p <= 42; p++) {
+      const progress = p / 42;
+      const x = width * (.42 + progress * .58);
 
-      if (step === 0) ctx.moveTo(x, y);
+      const y = height * .77 -
+        height * .53 * Math.pow(x / width, 2.1);
+
+      if (p === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
 
-    ctx.strokeStyle = "rgba(196,255,61,.7)";
-    ctx.lineWidth = 1.1;
-    ctx.shadowColor = "#baff25";
-    ctx.shadowBlur = 18;
+    ctx.strokeStyle = "rgba(198,255,61,.78)";
+    ctx.lineWidth = 1.2;
     ctx.stroke();
-
-    ctx.shadowBlur = 0;
 
     if (!reducedMotion) {
       frame++;
-      animationId = requestAnimationFrame(draw);
+      raf = requestAnimationFrame(draw);
     }
   }
 
   function start() {
-    if (animationId) cancelAnimationFrame(animationId);
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
     resize();
-    draw();
+    lastFrame = 0;
+
+    if (reducedMotion) {
+      draw(0);
+    } else {
+      raf = requestAnimationFrame(draw);
+    }
   }
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      if (animationId) cancelAnimationFrame(animationId);
-      animationId = null;
-    } else if (!reducedMotion) {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    } else {
       start();
     }
   });
 
   window.addEventListener("resize", resize, { passive: true });
+
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(resize);
+    observer.observe(hero);
+  }
+
   start();
 })();
