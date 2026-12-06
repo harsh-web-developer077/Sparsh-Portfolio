@@ -120,8 +120,8 @@ async function apiRequest(path, options = {}) {
 }
 
 // ==========================================
-// CONTACT FORM — EXISTING EMAIL + WHATSAPP
-// ==========================================
+
+// CONTACT FORM — DATABASE + EMAIL + WHATSAPP
 
 const contactForm = $("#contactForm");
 
@@ -130,6 +130,7 @@ if (contactForm) {
     event.preventDefault();
 
     const notice = $("#contactNotice");
+
     const data = Object.fromEntries(
       new FormData(contactForm).entries()
     );
@@ -144,7 +145,7 @@ if (contactForm) {
     }
 
     const button = $('button[type="submit"]', contactForm);
-    const originalText = button?.textContent;
+    const oldText = button?.textContent;
 
     if (button) {
       button.disabled = true;
@@ -152,66 +153,90 @@ if (contactForm) {
     }
 
     try {
-      const response = await fetch(
-        "https://formsubmit.co/ajax/harshjaju07@gmail.com",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json"
-          },
-          body: JSON.stringify({
-            _subject: `Sparsh Portfolio enquiry — ${data.service || "General"}`,
-            ...data
-          })
-        }
-      );
+      // Save contact enquiry in MongoDB.
+      await apiRequest("/contact", {
+        method: "POST",
+        body: JSON.stringify({
+          name: data.name.trim(),
+          email: data.email.trim(),
+          phone: (data.phone || "").trim(),
+          subject: (
+            data.subject ||
+            data.service ||
+            "Website enquiry"
+          ).trim(),
+          message: data.message.trim()
+        })
+      });
 
-      const result = await response.json().catch(() => ({}));
+      // Optional email notification through FormSubmit.
+      let emailAccepted = false;
 
-      if (!response.ok || result.success === false) {
-        throw new Error("Email service could not confirm delivery.");
-      }
+      try {
+        const r = await fetch(
+          "https://formsubmit.co/ajax/harshjaju07@gmail.com",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({
+              _subject: "Sparsh Portfolio enquiry",
+              ...data
+            })
+          }
+        );
+
+        const result = await r.json().catch(() => ({}));
+
+        emailAccepted = r.ok && result.success !== false;
+      } catch (_) {}
 
       showNotice(
         notice,
-        "Your enquiry was accepted. WhatsApp will open so you can also send your details.",
+        emailAccepted
+          ? "Your message has been saved. Email notification was accepted."
+          : "Your message has been saved successfully. Email notification is unavailable right now.",
         "success"
       );
 
-      const message =
-        `Hello Sparsh Portfolio,%0A` +
-        `Name: ${encodeURIComponent(data.name)}%0A` +
-        `Email: ${encodeURIComponent(data.email)}%0A` +
-        `Phone: ${encodeURIComponent(data.phone || "Not provided")}%0A` +
-        `Service: ${encodeURIComponent(data.service || "General")}%0A` +
-        `Message: ${encodeURIComponent(data.message)}`;
+      const message = [
+        "Hello Sparsh Portfolio,",
+        "Name: " + data.name,
+        "Email: " + data.email,
+        "Phone: " + (data.phone || "Not provided"),
+        "Service: " + (data.service || data.subject || "General"),
+        "Message: " + data.message
+      ].join("\n");
 
       window.open(
-        `https://wa.me/918302491321?text=${message}`,
+        "https://wa.me/918302491321?text=" +
+        encodeURIComponent(message),
         "_blank",
         "noopener"
       );
 
       contactForm.reset();
+
     } catch (error) {
       showNotice(
         notice,
-        `${error.message} You can also contact us on WhatsApp: +91 8302491321.`,
+        error.message || "Could not submit your enquiry. Please try again.",
         "error"
       );
+
     } finally {
       if (button) {
         button.disabled = false;
-        button.textContent = originalText || "Send enquiry →";
+        button.textContent = oldText || "Send enquiry →";
       }
     }
   });
 }
 
-// ==========================================
-// SIGNUP / SIGNIN / FORGOT PASSWORD
-// ==========================================
+
+// SIGNUP / SIGNIN / FORGOT / RESET PASSWORD
 
 const authForm = $("[data-auth-form]");
 
@@ -221,7 +246,7 @@ if (authForm) {
 
     const notice = $("#formNotice");
     const button = $('button[type="submit"]', authForm);
-    const originalText = button?.textContent;
+    const oldText = button?.textContent;
 
     const formData = Object.fromEntries(
       new FormData(authForm).entries()
@@ -230,7 +255,7 @@ if (authForm) {
     const action = authForm.dataset.authForm;
 
     if (
-      action === "signup" &&
+      (action === "signup" || action === "reset") &&
       formData.password !== formData.confirmPassword
     ) {
       showNotice(notice, "Passwords do not match.", "error");
@@ -240,7 +265,8 @@ if (authForm) {
     const endpoints = {
       signup: "/auth/register",
       signin: "/auth/login",
-      forgot: "/auth/forgot-password"
+      forgot: "/auth/forgot-password",
+      reset: "/auth/reset-password"
     };
 
     if (!endpoints[action]) {
@@ -257,15 +283,32 @@ if (authForm) {
         phone: formData.phone || "",
         password: formData.password
       };
+
     } else if (action === "signin") {
       payload = {
         email: formData.email,
         password: formData.password
       };
-    } else {
+
+    } else if (action === "forgot") {
       payload = {
         email: formData.email
       };
+
+    } else {
+      payload = {
+        token: new URLSearchParams(location.search).get("token") || "",
+        password: formData.password
+      };
+    }
+
+    if (action === "reset" && !payload.token) {
+      showNotice(
+        notice,
+        "Reset link is missing its token. Request a new link.",
+        "error"
+      );
+      return;
     }
 
     if (button) {
@@ -281,55 +324,58 @@ if (authForm) {
 
       showNotice(
         notice,
-        result.message || "Request completed successfully.",
+        result.message || "Request completed.",
         "success"
       );
 
-      
-if (action === "signin") {
-  // Verify the logged-in user's role from the backend
-  const session = await apiRequest("/auth/me");
-  const loggedInUser = session.user || session;
+      if (action === "signin") {
+        const session = await apiRequest("/auth/me");
+        const user = session.user || session;
 
-  const requestedPage = new URLSearchParams(
-    window.location.search
-  ).get("next");
+        const requested = new URLSearchParams(
+          location.search
+        ).get("next");
 
-  const safePage =
-    requestedPage &&
-    /^[a-zA-Z0-9_-]+\.html$/.test(requestedPage)
-      ? requestedPage
-      : "dashboard.html";
+        const safe = requested &&
+          /^[a-zA-Z0-9_/-]+\.html$/.test(requested) &&
+          !requested.includes("..")
+          ? requested
+          : "dashboard.html";
 
-  // Admin goes to admin dashboard
-const destination =
-  loggedInUser.role === "admin"
-    ? "/admin/index.html"
-    : safePage;
-
-  setTimeout(() => {
-    window.location.href = destination;
-  }, 700);
-}
-
-
-      if (action === "signup") {
         setTimeout(() => {
-          window.location.href = "signin.html";
-        }, 900);
+          location.href =
+            user.role === "admin"
+              ? "/admin/index.html"
+              : safe;
+        }, 500);
+
+      } else if (action === "signup") {
+        setTimeout(() => {
+          location.href = "signin.html";
+        }, 800);
+
+      } else if (action === "reset") {
+        setTimeout(() => {
+          location.href = "signin.html";
+        }, 1000);
       }
+
     } catch (error) {
-      showNotice(notice, error.message, "error");
+      showNotice(
+        notice,
+        error.message || "Request failed.",
+        "error"
+      );
+
     } finally {
       if (button) {
         button.disabled = false;
-        button.textContent = originalText || "Submit";
+        button.textContent = oldText || "Submit";
       }
     }
   });
 }
 
-// ==========================================
 // BOOKING FORM
 // ==========================================
 
