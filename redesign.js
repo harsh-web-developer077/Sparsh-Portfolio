@@ -2,56 +2,246 @@
 const fs = require("fs");
 const path = require("path");
 
-const root = process.cwd();
+const ROOT = process.cwd();
 
 function read(file) {
-  return fs.readFileSync(path.join(root, file), "utf8");
+  return fs.readFileSync(path.join(ROOT, file), "utf8");
 }
 
-function write(file, data) {
-  const target = path.join(root, file);
+function write(file, content) {
+  const target = path.join(ROOT, file);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, data, "utf8");
-  console.log("Updated:", file);
+  fs.writeFileSync(target, content, "utf8");
+  console.log("UPDATED:", file);
 }
 
-if (!fs.existsSync(path.join(root, "index.html"))) {
-  console.error("Run this script inside your Sparsh Portfolio folder.");
-  process.exit(1);
+const projects = [
+  {
+    key: "jajus-mart",
+    name: "Jaju's Mart",
+    url: "https://jaju-s-mart.onrender.com",
+    color: "#43D9C5"
+  },
+  {
+    key: "titan-gym",
+    name: "TITAN GYM",
+    url: "https://titan-gym-pha0.onrender.com",
+    color: "#FF7557"
+  },
+  {
+    key: "bizcalc",
+    name: "BizCalc",
+    url: "https://business-flowchart.onrender.com",
+    color: "#48B9FF"
+  },
+  {
+    key: "e-mitra",
+    name: "e-Mitra Kendra",
+    url: "https://apna-e-mitra.onrender.com",
+    color: "#42D6A4"
+  },
+  {
+    key: "bazario",
+    name: "Bazario",
+    url: "https://marketplace.onrender.com",
+    color: "#B68CFF"
+  },
+  {
+    key: "news",
+    name: "News Website",
+    url: "https://news-power.onrender.com",
+    color: "#8AB4FF"
+  },
+  {
+    key: "lifeos",
+    name: "LifeOS",
+    url: "https://lifeos-odh9.onrender.com",
+    color: "#5BD6FF"
+  },
+  {
+    key: "titan-fitness",
+    name: "Titan-GYM-Fitness",
+    url: "https://titan-gym-fitness.onrender.com",
+    color: "#FFBA58"
+  },
+  {
+    key: "protools",
+    name: "ProTools",
+    url: "https://protools150.onrender.com",
+    color: "#B8F34B"
+  },
+  {
+    key: "jaju-cement",
+    name: "Jaju Cement Suppliers",
+    url: "https://jsc-77.onrender.com",
+    color: "#D6A16B"
+  },
+  {
+    key: "board-prep",
+    name: "Board Prep",
+    url: "https://boards-prep-1cm1.onrender.com",
+    color: "#63B8F5"
+  }
+];
+
+const byUrl = new Map(projects.map(p => [p.url, p]));
+
+// 1. CLEAN LITERAL \n FROM ALL HTML FILES
+
+function cleanHtmlFiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (
+      entry.name === "node_modules" ||
+      entry.name === ".git"
+    ) continue;
+
+    const full = path.join(dir, entry.name);
+
+    if (entry.isDirectory()) {
+      cleanHtmlFiles(full);
+      continue;
+    }
+
+    if (!entry.name.endsWith(".html")) continue;
+
+    let html = fs.readFileSync(full, "utf8");
+
+    // Remove accidental literal backslash-n sequences.
+    html = html.replace(/\\n/g, "\n");
+
+    fs.writeFileSync(full, html, "utf8");
+  }
 }
 
-// 1. INSERT THE 3D GLASS OBJECT
+cleanHtmlFiles(ROOT);
+console.log("Cleaned accidental literal \\n from HTML files.");
 
-let html = read("index.html");
+// 2. REPLACE HERO OBJECT
 
-const objectMarkup = `
+let home = read("index.html");
+
+const newObject = `
 <div class="neon-glass-object" aria-hidden="true">
-  <div class="glass-ring ring-back"></div>
-  <div class="glass-ring ring-middle"></div>
-  <div class="glass-ring ring-front"></div>
-  <div class="glass-core"></div>
-  <div class="glass-reflection"></div>
+  <div class="emerald-ring">
+    <div class="emerald-inner">
+      <div class="emerald-rays"></div>
+      <div class="emerald-ray-core"></div>
+    </div>
+    <div class="emerald-glass-highlight"></div>
+  </div>
+  <div class="emerald-light-halo"></div>
 </div>
 `;
 
-if (!html.includes('class="neon-glass-object"')) {
-  const marker = '<div class="neon-hero-main">';
+const objectRegex =
+  /<div class="neon-glass-object"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\s*<\/div>\s*<\/div>/;
 
-  if (!html.includes(marker)) {
-    console.error("Hero section not found. No HTML changes made.");
-    process.exit(1);
-  }
-
-  html = html.replace(marker, marker + objectMarkup);
+if (objectRegex.test(home)) {
+  home = home.replace(objectRegex, newObject);
+} else if (!home.includes('class="emerald-ring"')) {
+  home = home.replace(
+    '<div class="neon-hero-main">',
+    '<div class="neon-hero-main">' + newObject
+  );
 }
 
-write("index.html", html);
+write("index.html", home);
 
-// 2. ADD 3D OBJECT CSS
+// 3. PROJECT SCREENSHOT THUMBNAILS
 
-const objectCSS = `
+function updateProjectCards(file) {
+  if (!fs.existsSync(path.join(ROOT, file))) return;
 
-/* ===== 3D GLASS NEON OBJECT ===== */
+  let html = read(file);
+
+  html = html.replace(
+    /<article class="card project-card">([\s\S]*?)<\/article>/g,
+    (whole, content) => {
+      const match = content.match(/href="(https:\/\/[^"]+)"/);
+      if (!match) return whole;
+
+      const project = byUrl.get(match[1]);
+      if (!project) return whole;
+
+      const visual = `
+<div class="project-visual" style="--project-accent:${project.color}">
+  <img
+    src="assets/projects/${project.key}.webp"
+    alt="${project.name} website screenshot"
+    loading="lazy"
+    decoding="async"
+    onerror="this.style.display='none'"
+  >
+  <span class="project-image-label">${project.name}</span>
+</div>`;
+
+      const updated = content.replace(
+        /<div class="project-visual"[^>]*>[\s\S]*?<\/div>/,
+        visual
+      );
+
+      return `<article class="card project-card" style="--project-accent:${project.color}">${updated}</article>`;
+    }
+  );
+
+  write(file, html);
+}
+
+updateProjectCards("projects.html");
+updateProjectCards("index.html");
+
+// 4. NEW FONT + EMERALD GLASS DESIGN
+
+const css = `
+
+/* =====================================
+   SPARSH NEON V2
+   ===================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --lime: #c6ff3d;
+  --emerald: #00b86b;
+  --emerald-light: #70ffbd;
+  --bg: #020503;
+  --text: #f4f6ef;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+}
+
+h1, h2, h3, h4, .brand {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+/* Smaller typography on every page except homepage */
+body:not(:has(.neon-hero)) h1 {
+  font-size: clamp(32px, 4.2vw, 54px);
+  line-height: 1.08;
+}
+
+body:not(:has(.neon-hero)) h2 {
+  font-size: clamp(28px, 3.5vw, 43px);
+  line-height: 1.15;
+}
+
+body:not(:has(.neon-hero)) h3 {
+  font-size: clamp(18px, 2vw, 23px);
+}
+
+body:not(:has(.neon-hero)) p {
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+body:not(:has(.neon-hero)) .page-hero {
+  padding-top: 155px;
+  padding-bottom: 55px;
+}
+
+/* HERO OBJECT POSITION */
 
 .neon-hero-main {
   position: relative;
@@ -61,319 +251,337 @@ const objectCSS = `
 .neon-glass-object {
   position: absolute;
   z-index: -1;
-  left: 53%;
-  top: 45%;
-  width: clamp(190px, 28vw, 390px);
+  left: 55%;
+  top: 39%;
+  width: clamp(230px, 31vw, 420px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
+  perspective: 1000px;
   pointer-events: none;
-  perspective: 900px;
-  filter: drop-shadow(0 0 35px rgba(135,255,0,.20));
+  filter: drop-shadow(0 0 32px rgba(0,255,135,.2));
 }
 
-.glass-ring {
+.emerald-ring {
   position: absolute;
-  inset: 8%;
+  inset: 9%;
   border-radius: 50%;
   transform-style: preserve-3d;
+  transform: rotateX(62deg) rotateZ(-32deg);
   background:
+    linear-gradient(#001b10,#001b10) padding-box,
     conic-gradient(
       from 20deg,
-      #071300 0deg,
-      #48d900 45deg,
-      #caff26 85deg,
-      #f0ff89 105deg,
-      #1c7900 145deg,
-      #051000 190deg,
-      #8bff00 245deg,
-      #d9ff4c 285deg,
-      #092000 330deg,
-      #071300 360deg
-    );
-
-  -webkit-mask:
-    radial-gradient(
-      circle,
-      transparent 0 34%,
-      #000 36% 54%,
-      transparent 57%
-    );
-
-  mask:
-    radial-gradient(
-      circle,
-      transparent 0 34%,
-      #000 36% 54%,
-      transparent 57%
-    );
-
+      #063b24,
+      #8affc1,
+      #00a75b,
+      #e0fff0,
+      #007c42,
+      #00e58b,
+      #063b24
+    ) border-box;
+  border: clamp(18px, 3vw, 30px) solid transparent;
   box-shadow:
-    inset 0 0 28px rgba(190,255,80,.65),
-    0 0 30px rgba(120,255,0,.35);
+    inset 0 0 20px rgba(103,255,180,.65),
+    0 0 30px rgba(0,255,130,.34),
+    0 0 70px rgba(0,190,90,.17);
+  animation: emeraldFloat 8s ease-in-out infinite;
 }
 
-.ring-back {
-  transform: rotateX(63deg) rotateY(-24deg) rotateZ(-30deg) scale(1.05);
-  opacity: .82;
+.emerald-ring::before {
+  content: "";
+  position: absolute;
+  inset: -17px;
+  border-radius: 50%;
+  border: 2px solid rgba(182,255,218,.7);
   filter: blur(1px);
 }
 
-.ring-middle {
-  inset: 14%;
-  transform: rotateX(65deg) rotateY(18deg) rotateZ(35deg) scale(1.02);
-  opacity: .95;
-}
-
-.ring-front {
-  inset: 20%;
-  transform: rotateX(58deg) rotateY(-12deg) rotateZ(-42deg);
-  opacity: .9;
-  filter: brightness(1.3);
-}
-
-.glass-core {
+.emerald-ring::after {
+  content: "";
   position: absolute;
-  width: 34%;
-  height: 34%;
-  left: 33%;
-  top: 33%;
+  inset: -7px;
+  border-radius: 50%;
+  border: 5px solid rgba(0,255,130,.12);
+  filter: blur(5px);
+}
+
+.emerald-inner {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, #010a05 0 48%, #052b18 72%, #001308);
+  box-shadow: inset 0 0 25px rgba(0,255,135,.28);
+}
+
+.emerald-rays {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 5deg,
+    rgba(80,255,160,.65) 5.5deg 6deg,
+    transparent 6.5deg 12deg
+  );
+  filter: blur(1px);
+  opacity: .85;
+  animation: raySpin 16s linear infinite;
+}
+
+.emerald-ray-core {
+  position: absolute;
+  width: 140%;
+  height: 4px;
+  left: -20%;
+  top: 49%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #50ffac,
+    #e5fff2,
+    #50ffac,
+    transparent
+  );
+  box-shadow: 0 0 18px #00ff88, 0 0 38px #00c66c;
+  transform: rotate(-18deg);
+}
+
+.emerald-glass-highlight {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background:
-    radial-gradient(
-      circle at 32% 25%,
-      rgba(180,255,110,.32),
-      rgba(12,35,5,.88) 50%,
-      #020702 75%
+    linear-gradient(
+      130deg,
+      rgba(255,255,255,.48),
+      transparent 16%,
+      transparent 68%,
+      rgba(120,255,185,.2)
     );
-  border: 1px solid rgba(205,255,125,.55);
-  box-shadow:
-    inset 0 0 25px rgba(100,255,0,.22),
-    0 0 30px rgba(130,255,0,.18);
-  transform: rotateX(18deg);
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 
-.glass-reflection {
+.emerald-light-halo {
   position: absolute;
-  width: 50%;
-  height: 12%;
-  left: 24%;
-  top: 20%;
+  inset: 18%;
   border-radius: 50%;
-  background: rgba(220,255,180,.23);
-  filter: blur(13px);
-  transform: rotate(-32deg);
+  background: rgba(0,255,125,.12);
+  filter: blur(55px);
+  z-index: -1;
 }
 
-@media (max-width: 600px) {
+@keyframes emeraldFloat {
+  0%,100% {
+    transform: rotateX(62deg) rotateZ(-32deg) translateY(0);
+  }
+  50% {
+    transform: rotateX(62deg) rotateZ(-25deg) translateY(-9px);
+  }
+}
+
+@keyframes raySpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* PROJECT IMAGE CARDS */
+
+.project-card {
+  overflow: hidden;
+  border: 1px solid color-mix(
+    in srgb,
+    var(--project-accent, #c6ff3d) 24%,
+    transparent
+  );
+  background: #070b08;
+  transition: transform .35s ease, border-color .35s ease;
+}
+
+.project-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--project-accent, #c6ff3d);
+}
+
+.project-visual {
+  position: relative;
+  height: 230px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 50% 20%,
+      color-mix(in srgb, var(--project-accent) 35%, transparent),
+      transparent 65%
+    ),
+    #090e0a !important;
+  border-bottom: 1px solid color-mix(
+    in srgb,
+    var(--project-accent) 45%,
+    transparent
+  );
+}
+
+.project-visual img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  transition: transform .6s ease;
+}
+
+.project-card:hover .project-visual img {
+  transform: scale(1.045);
+}
+
+.project-image-label {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  padding: 5px 9px;
+  color: white;
+  background: rgba(0,0,0,.72);
+  border: 1px solid color-mix(
+    in srgb,
+    var(--project-accent) 55%,
+    transparent
+  );
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.project-body .meta {
+  color: var(--project-accent, var(--lime));
+}
+
+.project-body .btn-primary {
+  background: var(--project-accent, var(--lime));
+  color: #071008;
+}
+
+.project-body {
+  background: #070b08;
+}
+
+.project-card h3 {
+  color: white;
+}
+
+/* NAV AND SECTION POLISH */
+
+.nav {
+  border-color: rgba(255,255,255,.13);
+}
+
+.section {
+  background: rgba(3,7,4,.96);
+}
+
+.card {
+  border-radius: 2px;
+}
+
+@media (max-width: 700px) {
   .neon-glass-object {
-    left: 62%;
-    top: 34%;
-    width: 230px;
-    opacity: .75;
+    left: 65%;
+    top: 32%;
+    width: 235px;
+    opacity: .8;
   }
 
-  .neon-heading {
-    position: relative;
-    z-index: 2;
+  .project-visual {
+    height: 200px;
+  }
+
+  body:not(:has(.neon-hero)) h1 {
+    font-size: 34px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .neon-glass-object {
+  .emerald-ring,
+  .emerald-rays {
     animation: none !important;
   }
 }
 `;
 
-const cssPath = path.join(root, "css/neon-agency.css");
+let cssFile = "css/neon-agency.css";
+let currentCSS = read(cssFile);
 
-if (!fs.existsSync(cssPath)) {
-  console.error("css/neon-agency.css not found.");
-  process.exit(1);
-}
+// Remove earlier V2 block if script is run again.
+currentCSS = currentCSS.replace(
+  /\/\* =====================================\s*SPARSH NEON V2[\s\S]*$/,
+  ""
+);
 
-let currentCSS = fs.readFileSync(cssPath, "utf8");
+write(cssFile, currentCSS + "\n" + css);
 
-if (!currentCSS.includes("3D GLASS NEON OBJECT")) {
-  fs.appendFileSync(cssPath, objectCSS, "utf8");
-  console.log("Added 3D glass object CSS.");
-} else {
-  console.log("3D object CSS already exists.");
-}
+// 5. GENERATE SCREENSHOT CAPTURE SCRIPT
 
-// 3. REPLACE HEAVY ANIMATION WITH OPTIMIZED VERSION
+const captureScript = `
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
 
-const optimizedAnimation = `
-(() => {
-  "use strict";
+const projects = ${JSON.stringify(projects, null, 2)};
 
-  const canvas = document.getElementById("neonWaveCanvas");
-  if (!canvas) return;
+(async () => {
+  const output = path.join(process.cwd(), "assets", "projects");
+  fs.mkdirSync(output, { recursive: true });
 
-  const ctx = canvas.getContext("2d", {
-    alpha: true,
-    desynchronized: true
+  const browser = await chromium.launch({ headless: true });
+
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 950 },
+    deviceScaleFactor: 1
   });
 
-  if (!ctx) return;
+  for (const project of projects) {
+    console.log("\\\\nCapturing:", project.name);
 
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
+    try {
+      await page.goto(project.url, {
+        waitUntil: "domcontentloaded",
+        timeout: 120000
+      });
 
-  const hero = canvas.closest(".neon-hero");
+      await page.waitForTimeout(3500);
 
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
-  let frame = 0;
-  let lastFrame = 0;
-  let raf = 0;
+      await page.screenshot({
+        path: path.join(output, project.key + ".webp"),
+        type: "webp",
+        quality: 78,
+        fullPage: false,
+        animations: "disabled"
+      });
 
-  const FPS_INTERVAL = 1000 / 30;
-
-  function resize() {
-    const rect = hero.getBoundingClientRect();
-
-    width = Math.max(1, rect.width);
-    height = Math.max(1, rect.height);
-
-    // Lower resolution means less GPU work.
-    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function draw(timestamp) {
-    if (document.hidden) {
-      raf = 0;
-      return;
-    }
-
-    if (!reducedMotion && timestamp - lastFrame < FPS_INTERVAL) {
-      raf = requestAnimationFrame(draw);
-      return;
-    }
-
-    lastFrame = timestamp;
-
-    ctx.clearRect(0, 0, width, height);
-
-    // One soft ambient glow, instead of a glow on every line.
-    const glow = ctx.createRadialGradient(
-      width * .82, height * .27, 0,
-      width * .82, height * .27, width * .55
-    );
-
-    glow.addColorStop(0, "rgba(120,255,0,.12)");
-    glow.addColorStop(.55, "rgba(75,150,0,.035)");
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-
-    const spacing = width < 600 ? 19 : 21;
-    const lineCount = Math.ceil(height / spacing) + 10;
-    const movement = reducedMotion ? 0 : (frame * .22) % spacing;
-
-    // Perspective laser lines.
-    ctx.lineWidth = .8;
-    ctx.strokeStyle = "rgba(183,255,40,.48)";
-    ctx.shadowBlur = 0;
-
-    for (let i = -5; i < lineCount; i++) {
-      const baseY = height * .15 + i * spacing + movement;
-
-      ctx.beginPath();
-
-      // Fewer points per line = significantly less work.
-      const points = 42;
-
-      for (let p = 0; p <= points; p++) {
-        const progress = p / points;
-        const x = progress * width;
-
-        const curve = Math.pow(progress, 2.1);
-        const y = baseY + (height * .22 - baseY) * curve;
-
-        if (p === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
-      }
-
-      ctx.stroke();
-    }
-
-    // A single bright curved horizon.
-    ctx.beginPath();
-
-    for (let p = 0; p <= 42; p++) {
-      const progress = p / 42;
-      const x = width * (.42 + progress * .58);
-
-      const y = height * .77 -
-        height * .53 * Math.pow(x / width, 2.1);
-
-      if (p === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-
-    ctx.strokeStyle = "rgba(198,255,61,.78)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    if (!reducedMotion) {
-      frame++;
-      raf = requestAnimationFrame(draw);
+      console.log("SAVED:", project.key + ".webp");
+    } catch (error) {
+      console.log("FAILED:", project.name, error.message);
     }
   }
 
-  function start() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    resize();
-    lastFrame = 0;
-
-    if (reducedMotion) {
-      draw(0);
-    } else {
-      raf = requestAnimationFrame(draw);
-    }
-  }
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      if (raf) cancelAnimationFrame(raf);
-      raf = 0;
-    } else {
-      start();
-    }
-  });
-
-  window.addEventListener("resize", resize, { passive: true });
-
-  if ("ResizeObserver" in window) {
-    const observer = new ResizeObserver(resize);
-    observer.observe(hero);
-  }
-
-  start();
+  await browser.close();
+  console.log("\\\\nScreenshot capture finished.");
 })();
 `;
 
-write("js/neon-wave.js", optimizedAnimation);
+write("capture-projects.js", captureScript);
 
 console.log("");
-console.log("======================================");
-console.log("NEON GLASS + PERFORMANCE FIX COMPLETE");
-console.log("======================================");
-console.log("3D glass ring added.");
-console.log("Laser animation optimized.");
-console.log("30 FPS cap enabled.");
-console.log("Canvas resolution reduced.");
-console.log("Existing backend and app.js untouched.");
+console.log("==================================");
+console.log("SPARSH NEON V2 INSTALLED");
+console.log("==================================");
+console.log("HTML newline artifacts cleaned.");
+console.log("Emerald glass ring installed.");
+console.log("Typography updated.");
+console.log("Non-home page typography reduced.");
+console.log("Project cards prepared for screenshots.");
+console.log("capture-projects.js created.");
+console.log("");
+console.log("Next: install Playwright and capture screenshots.");
